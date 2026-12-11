@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>OO학원 등·하원 체크</title>
+  <style>
+    body { font-family: 'Malgun Gothic', sans-serif; display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; background-color: #f4f6f9; }
+    .card { background: white; padding: 30px; border-radius: 16px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); width: 90%; max-width: 360px; text-align: center; }
+    h2 { margin-top: 0; color: #333; }
+    input { width: 100%; padding: 14px; margin: 15px 0; border: 1px solid #ddd; border-radius: 8px; font-size: 16px; box-sizing: border-box; text-align: center; }
+    button { width: 100%; padding: 15px; background-color: #FEE500; color: #191919; border: none; border-radius: 8px; font-size: 17px; font-weight: bold; cursor: pointer; }
+    button:disabled { background-color: #ccc; cursor: not-allowed; }
+    #status { margin-top: 15px; font-size: 14px; color: #555; line-height: 1.5; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h2>🏫 OO학원 출결 체크</h2>
+    <p style="font-size: 14px; color: #666;">학생 고유번호(휴대폰 뒷 4자리)를 입력하세요.</p>
+    <input type="tel" id="studentCode" placeholder="예: 1234" maxlength="4">
+    <button id="checkBtn" onclick="submitAttendance()">등원 / 하원 처리하기</button>
+    <div id="status">위치 확인을 위해 브라우저 위치 권한을 허용해주세요.</div>
+  </div>
+
+  <script>
+    function submitAttendance() {
+      const code = document.getElementById('studentCode').value.trim();
+      const statusDiv = document.getElementById('status');
+      const btn = document.getElementById('checkBtn');
+
+      if (code.length < 4) {
+        alert('고유번호 4자리를 정확히 입력해주세요.');
+        return;
+      }
+
+      btn.disabled = true;
+      statusDiv.innerText = '현재 위치와 시간을 확인 중입니다...';
+
+      // 1. 스마트폰 GPS 위치 가져오기
+      if (!navigator.geolocation) {
+        statusDiv.innerText = '이 기기에서는 위치 확인을 지원하지 않습니다.';
+        btn.disabled = false;
+        return;
+      }
+
+      navigator.geolocation.getCurrentPosition(
+        async (position) => {
+          const lat = position.coords.latitude;
+          const lng = position.coords.longitude;
+
+          try {
+            // 2. 백엔드 서버로 출결 요청 전송
+            const response = await fetch('/api/attendance', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ studentCode: code, lat, lng })
+            });
+
+            const result = await response.json();
+            if (response.ok) {
+              statusDiv.style.color = '#0066cc';
+              statusDiv.innerHTML = `<strong>✅ ${result.message}</strong><br>부모님께 카카오톡 알림이 발송되었습니다.`;
+            } else {
+              statusDiv.style.color = '#d93025';
+              statusDiv.innerText = `❌ ${result.message}`;
+            }
+          } catch (error) {
+            statusDiv.innerText = '서버 연결 오류가 발생했습니다.';
+          } finally {
+            btn.disabled = false;
+          }
+        },
+        (error) => {
+          statusDiv.style.color = '#d93025';
+          statusDiv.innerText = '위치 권한이 거부되었습니다. 휴대폰 설정에서 위치(GPS)를 켜주세요.';
+          btn.disabled = false;
+        },
+        { enableHighAccuracy: true, timeout: 10000 }
+      );
+    }
+  </script>
+</body>
+</html>

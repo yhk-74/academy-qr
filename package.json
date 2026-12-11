@@ -1,0 +1,12 @@
+{
+  "name": "academy-qr",
+  "version": "1.0.0",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "axios": "^1.22.0",
+    "express": "^4.22.3"
+  }
+}
